@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import io
 import sys
+from pathlib import Path
 
 import fake_export as FE
 import fake_painter as F
@@ -262,7 +263,7 @@ def test_mask_export_carries_the_mask_through_a_linear_channel_and_puts_everythi
     assert F.fingerprint() == before and P.undo.index() == start
     assert out["carried_by"] == "height" and (out["format"], out["bit_depth"]) == ("png", "16")
     assert out["mask"]["may_hold_paint"] is True
-    assert [p.rsplit("/", 1)[-1] for p in out["files"]] == [f"Top_{top}_mask.png"]
+    assert [Path(p).name for p in out["files"]] == [f"Top_{top}_mask.png"]
     # while Painter exported: a probe fill fed by an anchor, Height only, no padding
     assert seen[0]["probe_source"] == "SourceReference"
     cfg = P.state["exports"][0]
@@ -276,8 +277,8 @@ def test_mask_export_carries_the_mask_through_a_linear_channel_and_puts_everythi
     refs = P.state["exports"][1:]
     assert len(refs) == 2 and all(r["exportParameters"][0]["parameters"]["sizeLog2"] == 8 for r in refs)
     assert [r["exportPresets"][0]["maps"][0]["channels"][0]["srcMapName"] for r in refs] == ["height"] * 2
-    assert [p.rsplit("/", 1)[-1] for p in out["calibration"]["black"]] == [f"Top_{top}_ref_black.png"]
-    assert out["calibration"]["dir"].rsplit("/", 2)[-2] == "substance_painter_mcp_layers"
+    assert [Path(p).name for p in out["calibration"]["black"]] == [f"Top_{top}_ref_black.png"]
+    assert Path(out["calibration"]["dir"]).parent.name == "substance_painter_mcp_layers"
 
 
 def test_content_export_isolates_the_layer_and_the_server_mattes_it(P):
@@ -298,7 +299,7 @@ def test_content_export_isolates_the_layer_and_the_server_mattes_it(P):
     assert [e["exportParameters"][0]["parameters"].get("sizeLog2") for e in P.state["exports"]] == [
         None, None, 8, 8]
     assert out["stats"]["BaseColor"]["encoding"] == {"black": 0.0, "white": 1.0, "identity": True}
-    assert sorted(p.rsplit("/", 1)[-1] for p in out["files"]) == [
+    assert sorted(Path(p).name for p in out["files"]) == [
         f"Top_{top}_basecolor.png", f"Top_{top}_roughness.png"]
     st = out["stats"]["BaseColor"]
     assert abs(st["coverage"] - ALPHA / 2) < 0.01 and abs(st["alpha_max"] - ALPHA) < 0.01
