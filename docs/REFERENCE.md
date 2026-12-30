@@ -341,7 +341,7 @@ operation was invalid", so it's the right first thing to try when something fail
 | `PAINTER_MCP_WRITE_ROOTS` | | Folders (os.pathsep-separated) that file arguments may be written to. Unset: any folder outside the always-refused places |
 | `SP_MCP_BRIDGE_EXEC` | `full` | Set in **Painter's** environment: the plugin's floor for every client, tightened further by each MCP server's own settings |
 | `SP_MCP_BRIDGE_READ_ROOTS` / `SP_MCP_BRIDGE_WRITE_ROOTS` | | Set in **Painter's** environment: folder floors for every client |
-| `SP_MCP_BRIDGE_PAINTER_LOG` | | Set in **Painter's** environment: Painter's `log.txt`, when it is not in Painter's user folder (`Documents/Adobe/Adobe Substance 3D Painter`, or `~/Library/Application Support/...` on macOS). The plugin only reads it, for `recent_warnings` |
+| `SP_MCP_BRIDGE_PAINTER_LOG` | | Set in **Painter's** environment: Painter's `log.txt`, when it is not in Painter's user folder (`Documents/Adobe/Adobe Substance 3D Painter`, or `~/Library/Application Support/...` on macOS) or in `%LOCALAPPDATA%/Adobe/Adobe Substance 3D Painter`. The plugin only reads it, for `recent_warnings` |
 | `SP_MCP_ASSET_DIR` | `~/.substance-painter-mcp/assets` | Download cache for asset tools |
 | `SP_MCP_LIBRARY_DIRS` | | Extra folders (os.pathsep-separated) searched as your own library |
 | `SP_MCP_PAINTER_LIBRARY` | `<Documents>/Adobe/Adobe Substance 3D Painter/assets` | Painter's user library, if it is somewhere else |

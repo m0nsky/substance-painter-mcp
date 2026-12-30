@@ -141,3 +141,23 @@ def test_painters_folder_is_found_from_the_user_shelf(L, monkeypatch, tmp_path):
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
     assert L.mod.log_path() == L.file
     assert L.mod.candidates()[0] == L.file
+
+
+def test_the_log_is_found_in_local_app_data(L, monkeypatch, tmp_path):
+    monkeypatch.delenv("SP_MCP_BRIDGE_PAINTER_LOG")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
+    log = tmp_path / "local" / "Adobe" / "Adobe Substance 3D Painter" / "log.txt"
+    log.parent.mkdir(parents=True)
+    log.write_text("", encoding="utf-8")
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+    assert L.mod.log_path() == log
+
+
+def test_lines_as_painter_12_writes_them(L):
+    entries, more = L.mod.parse("""[INFO] <Qt> "[DBG INFO][RunTimeInfo]" softwareVersion:  "12.2.1"
+[ ERR] <Scene 3D> [FBX] : Mesh normals are invalid (some values are null) and will be recomputed
+[WARN] <Qt> "[DBG WARNING][Signal Slot]" "Alg::connectSlotsByName: No matching signal in Alg::X for slot Y"
+[WARN] <Python> set_geometry_mask_type is deprecated, use set_geometry_mask instead
+""")
+    assert [(e["level"], "normals are invalid" in e["message"]) for e in entries] == [("error", True), ("warning", False)]
+    assert more == 0

@@ -3,8 +3,9 @@
 Painter's Python API can write to Painter's log (``substance_painter.logging``) but not read
 it, and Painter's own messages (a mesh n-gon it could not triangulate, a shader that failed)
 do not come through Qt's message handler either. Painter does write every message to
-``log.txt`` in its user folder (``Documents/Adobe/Adobe Substance 3D Painter`` on Windows and
-Linux, ``~/Library/Application Support/Adobe/Adobe Substance 3D Painter`` on macOS), so the
+``log.txt``: in its user folder (``Documents/Adobe/Adobe Substance 3D Painter``,
+``~/Library/Application Support/Adobe/Adobe Substance 3D Painter`` on macOS), or in
+``%LOCALAPPDATA%/Adobe/Adobe Substance 3D Painter`` (12.2 on Windows), so the
 bridge reads the end of that file: only reads, never more than ``MAX_BYTES``, and only
 Painter's own file (or the one ``SP_MCP_BRIDGE_PAINTER_LOG`` names).
 
@@ -47,6 +48,8 @@ _GROUP = re.compile(r"^\s*[\[(<]\s*([^\])>]{1,40}?)\s*[\])>]\s*:?\s*")
 _WORD = re.compile(r"^\s*([A-Za-z]+)\s*(:|\||-(?=\s)|\s(?=\S))")
 _LEVELS = {"warning": "warning", "warn": "warning", "error": "error", "err": "error",
            "critical": "error", "fatal": "error"}
+#: about how Painter's own windows are put together, hundreds of times in a session
+_NOISE = ("[Signal Slot]", "QLayout: Attempting to add QLayout")
 _OTHER = {"info", "information", "debug", "verbose", "trace", "notice", "note"}
 
 
@@ -64,6 +67,9 @@ def candidates() -> list[Path]:
             out.append(Path(shelf).parent / "log.txt")
     except Exception:  # noqa: BLE001 - no shelf API here: the usual places below
         pass
+    local = os.environ.get("LOCALAPPDATA", "").strip()
+    if local:   # Painter 12.2 on Windows
+        out.append(Path(local) / "Adobe" / FOLDER / "log.txt")
     try:   # follows a moved or redirected Documents folder (OneDrive, a network share)
         from PySide6 import QtCore
 
@@ -118,6 +124,8 @@ def has_mark() -> bool:
 
 def level(line: str) -> tuple[str, str] | None:
     """("warning" | "error", message) for a warning or error line, else None."""
+    if any(n in line for n in _NOISE):
+        return None
     rest = _STAMP.sub("", line, count=1)
     channels = []
     for _ in range(3):
