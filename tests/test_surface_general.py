@@ -211,6 +211,13 @@ def test_paint_warnings_for_thin_lines_small_text_and_stacked_uvs(tmp_path, monk
     assert not any("'thin'" in x and "also appear" in x for x in w)   # symmetric paint is fine there
 
 
+def test_painted_text_is_sharp_without_any_known_font(monkeypatch):
+    from substance_painter_mcp.surface import compose
+
+    monkeypatch.setattr(compose, "_FONTS", ("no such font.ttf",))
+    assert compose._text_image("AB").shape[0] > 150      # it was 10 pixels high
+
+
 def test_world_region_on_hidden_copy_of_stacked_uvs_paints_and_says_so(tmp_path, monkeypatch):
     """Stacked UVs: the atlas keeps one face per texel (here the Right quad's), so a box on the
     Left copy found no texel and painted nothing. Every copy now counts; the paint shows on

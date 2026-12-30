@@ -133,13 +133,26 @@ def _load_chains(spec, base_dir):
     return out
 
 
-def _text_image(text, font=None, px=256):
-    from PIL import Image, ImageDraw, ImageFont
+# Bold fonts to paint with, on Linux and on Windows
+_FONTS = ("DejaVuSans-Bold.ttf", "arialbd.ttf")
 
-    try:
-        f = ImageFont.truetype(font or "DejaVuSans-Bold.ttf", px)
-    except OSError:
-        f = ImageFont.load_default()
+
+def _load_font(font, px):
+    from PIL import ImageFont
+
+    for name in (font, *_FONTS):
+        if name:
+            try:
+                return ImageFont.truetype(name, px)
+            except OSError:
+                pass
+    return ImageFont.load_default(px)      # without a size it is 10 pixels high, which is a blur on a model
+
+
+def _text_image(text, font=None, px=256):
+    from PIL import Image, ImageDraw
+
+    f = _load_font(font, px)
     d = ImageDraw.Draw(Image.new("L", (1, 1)))
     l, t, r, b = d.textbbox((0, 0), text, font=f)
     img = Image.new("L", (r - l + px // 4, b - t + px // 4), 0)
