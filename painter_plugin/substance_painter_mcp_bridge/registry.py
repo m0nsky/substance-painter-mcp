@@ -60,6 +60,17 @@ def dispatch(name: str, params: dict[str, Any]) -> Any:
         if missing is None:
             raise
         raise unsupported(name, missing) from exc
+    except Exception as exc:
+        if not painter_is_busy(exc):
+            raise
+        raise OpError(f"{exc}. Wait for it to finish (painter_wait_idle) and try again.", kind="busy") from exc
+
+
+def painter_is_busy(exc: BaseException) -> bool:
+    """Whether Painter refused a call only because of the moment: it is computing, baking or
+    saving, or the project is still opening. The same call works a little later."""
+    text = str(exc).lower()
+    return type(exc).__name__ == "ProjectError" and ("is busy" in text or "not in edition state" in text)
 
 
 def precheck(name: str, params: dict[str, Any]) -> None:

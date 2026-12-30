@@ -437,3 +437,35 @@ def test_a_job_may_close_the_project_itself(P, monkeypatch):
     job = _job({"kind": "op", "op": "project.close", "params": {"discard": True}})
     queue.pop()()
     assert P.call("jobs.status", id=job["id"])["state"] == "done" and not P.state["open"]
+
+
+@pytest.mark.parametrize("text", ["Painter is busy", "Painter is not in edition state"])
+def test_a_refused_mesh_reload_can_be_tried_again(P, monkeypatch, text):
+    """Painter refuses a reload while it computes or while the project is still opening. That
+    used to leave the reload marked as running, and nothing could be done with the project."""
+    from substance_painter_mcp_bridge import projectops
+    P.call("project.open", file_path=P.spp)
+    pj = sys.modules["substance_painter.project"]
+    works = pj.reload_mesh
+    ProjectError = type("ProjectError", (Exception,), {})
+
+    def refuse(path, settings, cb):
+        raise ProjectError(text)
+
+    monkeypatch.setattr(pj, "reload_mesh", refuse)
+    assert text in refused(P, "busy", "project.file", action="reload_mesh", path=P.mesh)
+    assert projectops._reload["running"] is False
+    monkeypatch.setattr(pj, "reload_mesh", works)
+    assert P.call("project.file", action="reload_mesh", path=P.mesh)["status"] == "SUCCESS"
+
+
+def test_other_project_errors_are_not_called_busy(P, monkeypatch):
+    P.call("project.open", file_path=P.spp)
+    ProjectError = type("ProjectError", (Exception,), {})
+
+    def fail(path, settings, cb):
+        raise ProjectError("The mesh can't be read")
+
+    monkeypatch.setattr(sys.modules["substance_painter.project"], "reload_mesh", fail)
+    with pytest.raises(ProjectError):
+        P.call("project.file", action="reload_mesh", path=P.mesh)

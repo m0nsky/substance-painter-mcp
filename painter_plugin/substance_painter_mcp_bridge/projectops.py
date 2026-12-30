@@ -329,7 +329,12 @@ def project_file(params: dict[str, Any]) -> dict[str, Any]:
                 }
             )
 
-        project.reload_mesh(_reload["path"], settings, done)
+        try:
+            project.reload_mesh(_reload["path"], settings, done)
+        except Exception:
+            # Painter refused it (busy, or the project is still opening), so done() never runs.
+            _reload.update({"running": False, "status": "ERROR"})
+            raise
         return dict(_reload)
     if action == "reloadstatus":
         return dict(_reload)
