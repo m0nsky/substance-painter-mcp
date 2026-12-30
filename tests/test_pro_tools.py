@@ -122,6 +122,24 @@ def test_color_selection_uses_the_baked_id_map(P):
     assert p["id_map"].endswith("Body_id")
 
 
+def test_color_selection_hands_id_colours_over_raw_and_reads_them_back(P):
+    """Painter compares the ID map's numbers as they are. As sRGB, "#a64b9a" selected nothing,
+    while "#00ffd4" only seemed to work because most of its channels are 0 or 255."""
+    import substance_painter.colormanagement as cm
+    import substance_painter.resource as rs
+    import substance_painter.textureset as ts
+
+    F.STATE["sets"][0].mesh_maps[ts.MeshMapUsage.ID] = rs.ResourceID("project", "Body_id")
+    out = P.call("effects.insert", uid=fill(P), kind="color_selection", parameters={"colors": ["#a64b9a"]})
+    e = out["inserted"][0]
+    assert e["parameters"]["colors"] == ["#a64b9a"]
+    import substance_painter.layerstack as ls
+
+    c = ls.get_node_by_uid(e["uid"]).get_parameters().colors[0]
+    assert c.color_space == cm.GenericColorSpace.Raw
+    assert c.value_raw == pytest.approx([0xA6 / 255, 0x4B / 255, 0x9A / 255])
+
+
 def test_compare_mask_levels_anchor_and_misplaced_effects(P):
     uid = fill(P)
     cm = P.call("effects.insert", uid=uid, kind="compare_mask",

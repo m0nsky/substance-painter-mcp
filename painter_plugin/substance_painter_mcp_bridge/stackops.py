@@ -1313,6 +1313,21 @@ def id_map_resource(texture_set: Any) -> Any:
     return rid
 
 
+def _id_color(value: Any) -> Any:
+    """An ID colour as painter_id_map_colors lists it. Painter compares the numbers in the ID map
+    as they are, so the colour has to be raw: as sRGB, only channels of 0 or 255 matched."""
+    return colormanagement.Color(*parse_rgb(value), colormanagement.GenericColorSpace.Raw)
+
+
+def _id_color_out(c: Any) -> Any:
+    """The same colour back as '#rrggbb'. Painter reads a raw colour back with the sRGB curve applied."""
+    if getattr(c, "color_space", None) == colormanagement.GenericColorSpace.Raw:
+        rgb = c.value_raw
+    else:
+        rgb = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c.sRGB]
+    return "#" + "".join(f"{max(0, min(255, round(float(v) * 255))):02x}" for v in rgb)
+
+
 def _color_selection(node: Any, values: dict[str, Any], layer: Any) -> None:
     p = node.get_parameters()
     values = dict(values or {})
@@ -1332,7 +1347,7 @@ def _color_selection(node: Any, values: dict[str, Any], layer: Any) -> None:
         if key == "colors":
             if not isinstance(val, list) or not val:
                 raise OpError("colors: a non-empty list of colours.", kind="bad_params")
-            val = [make_color(c, srgb=True) for c in val]
+            val = [_id_color(c) for c in val]
         elif key == "background":
             key, val = "background_color", _ls_enum("ColorSelectionBackgroundColor", val)
         elif key in ("tolerance", "hardness", "output_value"):
@@ -1640,7 +1655,7 @@ def inspect_node(node: Any, deep: bool = False) -> dict[str, Any]:
         p = _try(node.get_parameters)
         if p is not None:
             out["parameters"] = {
-                "colors": [color_out(c) for c in (p.colors or [])],
+                "colors": [_id_color_out(c) for c in (p.colors or [])],
                 "tolerance": p.tolerance,
                 "hardness": p.hardness,
                 "output_value": p.output_value,
