@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 Vec3 = tuple[float, float, float]
@@ -447,6 +447,16 @@ def camera_angles_for_direction(forward: Vec3) -> tuple[float, float]:
     x = math.degrees(math.atan2(f[1], -f[2]))
     y = math.degrees(math.atan2(-f[0], math.sqrt(f[1] * f[1] + f[2] * f[2])))
     return x, y
+
+
+def upright_angles(rotation: Sequence[float]) -> list[float]:
+    """The same rotation without a half turn of roll. Painter 12.2 reads a tilted camera back
+    as [x + 180, 180 - y, 180], which looks the same way as [x, y, 0]; leaving out the roll
+    alone would turn the view upside down."""
+    x, y, z = (float(v) for v in rotation)
+    if abs(abs(z) - 180.0) < 1e-3:
+        x, y, z = x - 180.0, 180.0 - y, 0.0
+    return [(v + 180.0) % 360.0 - 180.0 for v in (x, y)] + [z]
 
 
 def camera_basis(x_deg: float, y_deg: float) -> tuple[Vec3, Vec3, Vec3]:

@@ -140,6 +140,30 @@ def test_a_camera_painter_takes_as_asked_changes_nothing(V, monkeypatch):
         assert view == before and cam.orthographic_height == pytest.approx(80 / 50.0)
 
 
+def test_a_tilted_view_stays_upright_when_painter_reports_a_roll(V, monkeypatch):
+    """Painter 12.2 reads [x, y, 0] back as [x + 180, 180 - y, 180] for a tilted camera. The
+    roll was dropped, so aiming a second time turned the view upside down."""
+    class Rolled(_Camera):
+        @property
+        def rotation(self):
+            x, y, z = self._asked
+            return [x, y, z] if x == 0 else [x + 180, 180 - y, z + 180 if z <= 0 else z - 180]
+
+        @rotation.setter
+        def rotation(self, value):
+            self._asked = list(value)
+
+    idx = _plate(V.mi_)
+    cam = Rolled(max_pitch=90.0)
+    _install_camera(V, monkeypatch, cam)
+    for name in ("front_right", "back_left", "below_front_right", "top", "front"):
+        view = V.define_view({"name": name, "center": [1, 2, 3], "world_height": 80}, idx, 1600, 900)
+        before = dict(view)
+        for _ in range(2):
+            assert V.aim_camera(view) == [] and view["up"] == pytest.approx(before["up"])
+            assert cam._asked[2] == 0 and cam._asked[:2] == pytest.approx([before["pitch"], before["yaw"]])
+
+
 def test_a_zoom_painter_limits_is_reported_and_used(V, monkeypatch):
     idx = _plate(V.mi_)
     cam = _Camera(max_pitch=90.0, min_ortho=1.0)          # at most 50 units visible ... at least

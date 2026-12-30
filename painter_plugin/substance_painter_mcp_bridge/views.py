@@ -509,7 +509,7 @@ def aim_camera(view: dict) -> list[str]:
     cam.orthographic_height = view["world_height"] / unit
     cam.rotation = [view["pitch"], view["yaw"], 0.0]
     c = view["center"]
-    rot = list(cam.rotation)
+    rot = mi.upright_angles(cam.rotation)
     f = mi.camera_basis(float(rot[0]), float(rot[1]))[2]
     cam.position = [c[k] - f[k] * view["depth"] for k in range(3)]   # along the applied direction
     notes = sync_view(view, rot, list(cam.position), float(cam.orthographic_height) * unit)
